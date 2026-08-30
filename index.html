@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Community Health Intelligence Map</title>
+  <meta name="description" content="Integrated Community Health Dashboard — Population, Disease, Risk, Environment and Health Services">
+  <style>
+    :root{
+      --red:#ef233c;
+      --red2:#ff4d5a;
+      --deep:#8d1020;
+      --ink:#17181c;
+      --muted:#6b7280;
+      --bg:#f7f8fa;
+      --card:#ffffff;
+      --line:#eceff3;
+      --green:#16a34a;
+      --amber:#f59e0b;
+      --blue:#2563eb;
+      --shadow:0 18px 45px rgba(25,25,35,.08);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI","Noto Sans Thai",Tahoma,sans-serif}
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    .app{min-height:100vh}
+    .topbar{
+      position:sticky;top:0;z-index:1000;height:74px;
+      display:flex;align-items:center;justify-content:space-between;padding:0 24px;
+      background:rgba(255,255,255,.93);backdrop-filter:blur(16px);
+      border-bottom:1px solid rgba(236,239,243,.9)
+    }
+    .brand{display:flex;align-items:center;gap:13px}
+    .brand-mark{
+      width:43px;height:43px;border-radius:14px;display:grid;place-items:center;
+      color:#fff;font-weight:900;background:linear-gradient(135deg,var(--red),var(--red2));
+      box-shadow:0 10px 20px rgba(239,35,60,.25)
+    }
+    .brand h1{font-size:17px;line-height:1.1;margin:0;font-weight:900}
+    .brand small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+    .top-actions{display:flex;gap:10px;align-items:center}
+    .btn{
+      border:0;border-radius:14px;padding:11px 15px;font-weight:800;transition:.2s ease;
+      background:#fff;color:var(--ink);border:1px solid var(--line)
+    }
+    .btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.06)}
+    .btn.primary{background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;border:0}
+    .btn.ghost{background:#fff}
+    .btn.danger{color:var(--red);border-color:#ffd3d8}
+    .container{max-width:1480px;margin:0 auto;padding:24px}
+    .hero{
+      position:relative;overflow:hidden;border-radius:28px;padding:30px;color:#fff;
+      background:
+        radial-gradient(circle at 88% 0%,rgba(255,255,255,.18),transparent 32%),
+        radial-gradient(circle at 10% 100%,rgba(255,255,255,.12),transparent 30%),
+        linear-gradient(135deg,#b80f25 0%, #ef233c 52%, #ff5c68 100%);
+      box-shadow:0 20px 50px rgba(239,35,60,.18)
+    }
+    .hero-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:28px;align-items:end}
+    .eyebrow{font-size:12px;font-weight:900;letter-spacing:.12em;opacity:.85;text-transform:uppercase}
+    .hero h2{font-size:clamp(30px,5vw,52px);line-height:1.02;margin:12px 0 14px;max-width:850px}
+    .hero p{margin:0;opacity:.9;max-width:820px;line-height:1.7}
+    .hero-badge{
+      justify-self:end;align-self:start;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);
+      padding:16px 18px;border-radius:18px;min-width:240px
+    }
+    .hero-badge strong{display:block;font-size:30px}
+    .hero-badge span{font-size:12px;opacity:.85}
+    .toolbar{
+      display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0
+    }
+    .toolbar select,.toolbar input{
+      border:1px solid var(--line);background:#fff;border-radius:14px;padding:11px 13px;outline:none;min-height:44px
+    }
+    .toolbar input{min-width:220px}
+    .status{margin-left:auto;color:var(--muted);font-size:12px}
+    .grid{display:grid;gap:16px}
+    .kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .card{
+      background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+      box-shadow:var(--shadow)
+    }
+    .kpi{padding:20px;position:relative;overflow:hidden}
+    .kpi:after{content:"";position:absolute;width:95px;height:95px;border-radius:50%;right:-30px;bottom:-40px;background:rgba(239,35,60,.06)}
+    .kpi-label{font-size:12px;color:var(--muted);font-weight:800}
+    .kpi-value{font-size:32px;font-weight:950;margin-top:7px;letter-spacing:-.03em}
+    .kpi-note{font-size:11px;color:var(--muted);margin-top:4px}
+    .section-title{display:flex;justify-content:space-between;align-items:end;margin:28px 0 12px}
+    .section-title h3{margin:0;font-size:20px}
+    .section-title p{margin:4px 0 0;color:var(--muted);font-size:12px}
+    .main-grid{grid-template-columns:1.7fr 1fr}
+    .map-card{padding:16px}
+    .map-wrap{
+      min-height:570px;border-radius:20px;overflow:hidden;border:1px solid var(--line);
+      background:#eef2f7;position:relative
+    }
+    #map{width:100%;height:570px}
+    .map-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);padding:20px;text-align:center}
+    .legend{
+      position:absolute;left:14px;bottom:14px;z-index:20;background:rgba(255,255,255,.95);
+      border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 10px 25px rgba(0,0,0,.08);font-size:11px
+    }
+    .legend-row{display:flex;align-items:center;gap:7px;margin:5px 0}
+    .dot{width:10px;height:10px;border-radius:50%}
+    .panel{padding:20px}
+    .progress{height:10px;border-radius:99px;background:#f0f2f5;overflow:hidden}
+    .bar{height:100%;background:linear-gradient(90deg,var(--red),var(--red2));border-radius:99px}
+    .metric{display:flex;justify-content:space-between;gap:12px;margin:14px 0 8px;font-size:13px}
+    .metric strong{font-size:13px}
+    .mini-list{display:grid;gap:10px;margin-top:16px}
+    .mini-item{display:flex;justify-content:space-between;gap:10px;padding:12px 13px;border:1px solid var(--line);border-radius:14px}
+    .mini-item span{font-size:12px;color:var(--muted)}
+    .mini-item strong{font-size:13px}
+    .table-card{overflow:hidden}
+    .table-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .table-scroll{overflow:auto}
+    table{width:100%;border-collapse:collapse;min-width:940px}
+    th,td{padding:13px 16px;border-bottom:1px solid var(--line);text-align:left;font-size:12px}
+    th{color:var(--muted);font-weight:900;background:#fbfbfc;position:sticky;top:0}
+    tr:hover td{background:#fff9fa}
+    .pill{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:999px;font-size:11px;font-weight:800}
+    .pill.red{background:#fff0f2;color:#bd1327}
+    .pill.green{background:#edfdf3;color:#11833d}
+    .pill.amber{background:#fff8e8;color:#9a6300}
+    .pill.blue{background:#eef4ff;color:#1e56c8}
+    .empty{padding:36px;text-align:center;color:var(--muted)}
+    .footer{padding:28px 4px 45px;text-align:center;color:var(--muted);font-size:11px}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(10,10,15,.58);display:none;align-items:center;justify-content:center;z-index:3000;padding:18px}
+    .modal-backdrop.open{display:flex}
+    .modal{
+      width:min(520px,100%);background:#fff;border-radius:25px;box-shadow:0 30px 80px rgba(0,0,0,.25);padding:24px
+    }
+    .modal h3{margin:0 0 5px;font-size:24px}
+    .modal p{margin:0 0 20px;color:var(--muted);font-size:12px;line-height:1.6}
+    .field{display:grid;gap:7px;margin-bottom:13px}
+    .field label{font-size:12px;font-weight:800}
+    .field input{padding:13px;border-radius:14px;border:1px solid var(--line);outline:0}
+    .field input:focus{border-color:#ff9aa5;box-shadow:0 0 0 4px rgba(239,35,60,.08)}
+    .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:10px}
+    .alert{padding:11px 12px;border-radius:12px;font-size:12px;margin-bottom:12px;display:none}
+    .alert.show{display:block}
+    .alert.error{background:#fff0f2;color:#9f1425}
+    .alert.ok{background:#edfdf3;color:#0f6d35}
+    .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+    .detail-box{border:1px solid var(--line);border-radius:14px;padding:12px}
+    .detail-box small{display:block;color:var(--muted);font-size:10px}
+    .detail-box strong{display:block;margin-top:4px;font-size:13px;word-break:break-word}
+    .toast{position:fixed;right:18px;bottom:18px;z-index:5000;padding:12px 15px;border-radius:14px;background:#17181c;color:#fff;box-shadow:0 15px 40px rgba(0,0,0,.2);display:none;font-size:12px}
+    .toast.show{display:block}
+    .loader{
+      position:fixed;inset:0;background:rgba(255,255,255,.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:4500
+    }
+    .loader.show{display:flex}
+    .loader-box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:var(--shadow);display:flex;align-items:center;gap:10px}
+    .spin{width:20px;height:20px;border:3px solid #ffd8dc;border-top-color:var(--red);border-radius:50%;animation:rot .7s linear infinite}
+    @keyframes rot{to{transform:rotate(360deg)}}
+    .hidden{display:none!important}
+    @media (max-width:1100px){
+      .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .hero-grid,.main-grid{grid-template-columns:1fr}
+      .hero-badge{justify-self:start}
+    }
+    @media (max-width:650px){
+      .topbar{height:auto;min-height:74px;padding:11px 14px}
+      .top-actions .btn.ghost{display:none}
+      .container{padding:14px}
+      .hero{padding:24px;border-radius:22px}
+      .kpis{grid-template-columns:1fr 1fr}
+      .kpi-value{font-size:26px}
+      .status{width:100%;margin-left:0}
+      #map{height:460px}
+      .map-wrap{min-height:460px}
+      .detail-grid{grid-template-columns:1fr}
+    }
+  </style>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">+</div>
+      <div>
+        <h1>Community Health Intelligence</h1>
+        <small>Integrated Community Health Map · รพ.สต.</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" onclick="refreshDashboard()">รีเฟรชข้อมูล</button>
+      <button class="btn primary" id="loginBtn" onclick="openLogin()">เข้าสู่ระบบ</button>
+      <button class="btn danger hidden" id="logoutBtn" onclick="logout()">ออกจากระบบ</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">Integrated Community Health Map</div>
+          <h2>มองเห็นสุขภาพทั้งชุมชน<br>ในแผนที่เดียว</h2>
+          <p>รวมข้อมูลประชากร โรค กลุ่มเสี่ยง สิ่งแวดล้อม และบริการสุขภาพ เพื่อช่วยจัดลำดับปัญหา วางแผนเยี่ยมบ้าน และสนับสนุนการตัดสินใจของทีมสาธารณสุข</p>
+        </div>
+        <div class="hero-badge">
+          <strong id="lastUpdate">—</strong>
+          <span>ข้อมูลล่าสุดจาก Google Sheets</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <select id="villageFilter" onchange="applyDashboardFilter()"><option value="">ทุกหมู่บ้าน</option></select>
+      <select id="layerFilter" onchange="applyDashboardFilter()">
+        <option value="all">ทุกชั้นข้อมูล</option>
+        <option value="population">ประชากร</option>
+        <option value="disease">โรค</option>
+        <option value="risk">กลุ่มเสี่ยง</option>
+        <option value="environment">สิ่งแวดล้อม</option>
+        <option value="service">บริการสุขภาพ</option>
+      </select>
+      <input id="searchBox" placeholder="ค้นหาหมู่บ้าน / โรค / กลุ่มเสี่ยง..." oninput="applyDashboardFilter()">
+      <div class="status" id="dataStatus">กำลังเชื่อมต่อข้อมูล...</div>
+    </div>
+
+    <section class="grid kpis">
+      <div class="card kpi"><div class="kpi-label">ประชากร</div><div class="kpi-value" id="kpiPopulation">0</div><div class="kpi-note">รายจากฐานข้อมูล</div></div>
+      <div class="card kpi"><div class="kpi-label">โรคเรื้อรัง</div><div class="kpi-value" id="kpiDisease">0</div><div class="kpi-note">ผู้ป่วยที่ลงทะเบียน</div></div>
+      <div class="card kpi"><div class="kpi-label">กลุ่มเสี่ยง</div><div class="kpi-value" id="kpiRisk">0</div><div class="kpi-note">กลุ่มที่ควรติดตาม</div></div>
+      <div class="card kpi"><div class="kpi-label">จุดสิ่งแวดล้อม</div><div class="kpi-value" id="kpiEnvironment">0</div><div class="kpi-note">จุดเฝ้าระวัง</div></div>
+      <div class="card kpi"><div class="kpi-label">บริการสุขภาพ</div><div class="kpi-value" id="kpiService">0</div><div class="kpi-note">จุดบริการ</div></div>
+    </section>
+
+    <div class="section-title">
+      <div>
+        <h3>แผนที่สุขภาพชุมชน</h3>
+        <p>เปิด–ปิดชั้นข้อมูลได้จากตัวกรองด้านบน และคลิกจุดเพื่อดูรายละเอียด</p>
+      </div>
+    </div>
+
+    <section class="grid main-grid">
+      <div class="card map-card">
+        <div class="map-wrap">
+          <div id="map"></div>
+          <div class="legend">
+            <div style="font-weight:900;margin-bottom:7px">Legend</div>
+            <div class="legend-row"><span class="dot" style="background:#ef233c"></span>โรค</div>
+            <div class="legend-row"><span class="dot" style="background:#f59e0b"></span>กลุ่มเสี่ยง</div>
+            <div class="legend-row"><span class="dot" style="background:#2563eb"></span>สิ่งแวดล้อม</div>
+            <div class="legend-row"><span class="dot" style="background:#16a34a"></span>บริการสุขภาพ</div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card panel">
+        <div style="font-size:13px;font-weight:900">ภาพรวมการดำเนินงาน</div>
+        <div class="metric"><span>ครอบคลุมข้อมูลประชากร</span><strong id="coveragePopulation">0%</strong></div>
+        <div class="progress"><div class="bar" id="barPopulation" style="width:0%"></div></div>
+        <div class="metric"><span>คัดกรองกลุ่มเสี่ยง</span><strong id="coverageRisk">0%</strong></div>
+        <div class="progress"><div class="bar" id="barRisk" style="width:0%"></div></div>
+        <div class="metric"><span>ติดตามเยี่ยมบ้าน</span><strong id="coverageVisit">0%</strong></div>
+        <div class="progress"><div class="bar" id="barVisit" style="width:0%"></div></div>
+
+        <div style="font-size:13px;font-weight:900;margin-top:24px">ประเด็นเด่นของพื้นที่</div>
+        <div class="mini-list" id="issueList">
+          <div class="mini-item"><span>กำลังโหลด...</span><strong>—</strong></div>
+        </div>
+      </aside>
+    </section>
+
+    <div class="section-title">
+      <div>
+        <h3>ตารางข้อมูล</h3>
+        <p>รายชื่อจะแสดงเมื่อเข้าสู่ระบบแล้วเท่านั้น</p>
+      </div>
+    </div>
+
+    <section class="card table-card">
+      <div class="table-head">
+        <div>
+          <strong>ประชากร / ผู้รับบริการ</strong>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px" id="tableSub">เข้าสู่ระบบเพื่อดูรายชื่อและข้อมูลรายบุคคล</div>
+        </div>
+        <div class="top-actions">
+          <button class="btn primary hidden" id="loadPeopleBtn" onclick="loadPeople()">โหลดรายชื่อ</button>
+        </div>
+      </div>
+      <div id="peopleArea">
+        <div class="empty">🔒 ข้อมูลส่วนบุคคลถูกซ่อนไว้ — กรุณาเข้าสู่ระบบ</div>
+      </div>
+    </section>
+
+    <div class="footer">Community Health Intelligence Map · Designed for community public health operations · ข้อมูลจริงให้ปรับตามนโยบายและสิทธิ์การเข้าถึงของหน่วยงาน</div>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="loginModal">
+  <div class="modal">
+    <h3>เข้าสู่ระบบ</h3>
+    <p>Dashboard สามารถดูได้โดยไม่ต้องเข้าสู่ระบบ ส่วนรายชื่อและข้อมูลรายบุคคลต้องผ่านการยืนยันตัวตน</p>
+    <div class="alert error" id="loginError"></div>
+    <div class="alert ok" id="loginOk"></div>
+    <div class="field"><label>ชื่อผู้ใช้</label><input id="username" value="admin" autocomplete="username"></div>
+    <div class="field"><label>รหัสผ่าน</label><input id="password" type="password" value="1234" autocomplete="current-password"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeLogin()">ยกเลิก</button>
+      <button class="btn primary" onclick="doLogin()">เข้าสู่ระบบ</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal">
+    <h3 id="detailTitle">รายละเอียด</h3>
+    <p id="detailDesc"></p>
+    <div class="detail-grid" id="detailGrid"></div>
+    <div class="modal-actions"><button class="btn primary" onclick="closeDetail()">ปิด</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="loader" id="loader"><div class="loader-box"><span class="spin"></span><span>กำลังประมวลผล...</span></div></div>
+
+<script src="https://script.google.com/macros/s/AKfycbzM2gsW1bLvTyHdQ-PwC6Udn4QgUad7SEcZ-EE9FZHIUtndGwz9SO9nr1mq7XAX2YDp8Q/exec"></script>
+<script>
+  // ==========================================================
+  // 1) ใส่ URL Web App ของ Google Apps Script ที่นี่
+  //    เช่น https://script.google.com/macros/s/XXXXXXXX/exec
+  // ==========================================================
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbzk2L8PjknSk0kJUncj6GgNRVngV2uucFlFZm9SOKPmZymuwG2HiC7K4C05n_SdyiMQGQ/exec";
+
+  let map;
+  let layers = {};
+  let allMapRows = [];
+  let filteredMapRows = [];
+  let dashboardData = null;
+  let authToken = sessionStorage.getItem("chm_token") || "";
+  let callbackSeq = 0;
+
+  document.addEventListener("DOMContentLoaded", () => {
+    initMap();
+    loadDashboard();
+    updateAuthUI();
+  });
+
+  function initMap(){
+    map = L.map("map", { zoomControl:true }).setView([16.43,102.83], 11);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+    Object.assign(layers, {
+      disease: L.layerGroup().addTo(map),
+      risk: L.layerGroup().addTo(map),
+      environment: L.layerGroup().addTo(map),
+      service: L.layerGroup().addTo(map),
+      population: L.layerGroup()
+    });
+  }
+
+  function refreshDashboard(){ loadDashboard(); }
+
+  function jsonp(action, params={}, timeout=20000){
+    return new Promise((resolve, reject) => {
+      if (!GAS_URL || GAS_URL.includes("PASTE_YOUR_GAS")) {
+        reject(new Error("กรุณาใส่ GAS_URL ในไฟล์ HTML ก่อน"));
+        return;
+      }
+      const cb = "__chm_cb_" + (++callbackSeq) + "_" + Date.now();
+      const script = document.createElement("script");
+      const q = new URLSearchParams({action, callback:cb});
+      Object.entries(params).forEach(([k,v]) => {
+        if (v !== undefined && v !== null) q.set(k, String(v));
+      });
+      const timer = setTimeout(() => {
+        cleanup(); reject(new Error("หมดเวลาการเชื่อมต่อ"));
+      }, timeout);
+      window[cb] = data => { cleanup(); resolve(data); };
+      function cleanup(){
+        clearTimeout(timer);
+        try{ delete window[cb]; }catch(e){}
+        script.remove();
+      }
+      script.onerror = () => { cleanup(); reject(new Error("เชื่อมต่อ GAS ไม่สำเร็จ")); };
+      script.src = GAS_URL + (GAS_URL.includes("?") ? "&" : "?") + q.toString();
+      document.body.appendChild(script);
+    });
+  }
+
+  async function loadDashboard(){
+    setLoading(true);
+    setStatus("กำลังโหลดข้อมูล...");
+    try{
+      const res = await jsonp("dashboard");
+      if(!res.ok) throw new Error(res.message || "โหลดข้อมูลไม่สำเร็จ");
+      dashboardData = res.data;
+      allMapRows = dashboardData.map || [];
+      renderDashboard(dashboardData);
+      applyDashboardFilter();
+      setStatus("เชื่อมต่อแล้ว");
+    }catch(err){
+      setStatus("เชื่อมต่อไม่สำเร็จ");
+      toast(err.message);
+    }finally{
+      setLoading(false);
+    }
+  }
+
+  function renderDashboard(d){
+    const k = d.kpi || {};
+    el("kpiPopulation").textContent = fmt(k.population);
+    el("kpiDisease").textContent = fmt(k.disease);
+    el("kpiRisk").textContent = fmt(k.risk);
+    el("kpiEnvironment").textContent = fmt(k.environment);
+    el("kpiService").textContent = fmt(k.service);
+    el("lastUpdate").textContent = d.updatedAt || "—";
+
+    const cov = d.coverage || {};
+    setPct("coveragePopulation","barPopulation",cov.population);
+    setPct("coverageRisk","barRisk",cov.risk);
+    setPct("coverageVisit","barVisit",cov.visit);
+
+    const issues = d.topIssues || [];
+    el("issueList").innerHTML = issues.length ? issues.map(x =>
+      `<div class="mini-item"><span>${esc(x.label)}</span><strong>${fmt(x.value)}</strong></div>`
+    ).join("") : `<div class="empty" style="padding:16px">ยังไม่มีข้อมูลประเด็นเด่น</div>`;
+
+    const villages = [...new Set((d.map||[]).map(x=>x.village).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"th"));
+    el("villageFilter").innerHTML = `<option value="">ทุกหมู่บ้าน</option>` + villages.map(v=>`<option value="${escAttr(v)}">${esc(v)}</option>`).join("");
+  }
+
+  function applyDashboardFilter(){
+    const village = el("villageFilter").value;
+    const layer = el("layerFilter").value;
+    const search = el("searchBox").value.trim().toLowerCase();
+    filteredMapRows = allMapRows.filter(x => {
+      if(village && x.village !== village) return false;
+      if(layer !== "all" && x.layer !== layer) return false;
+      if(search){
+        const hay = [x.village,x.label,x.description,x.category,x.disease,x.risk_group,x.environment,x.service].join(" ").toLowerCase();
+        if(!hay.includes(search)) return false;
+      }
+      return true;
+    });
+    drawMap(filteredMapRows);
+  }
+
+  function drawMap(rows){
+    Object.values(layers).forEach(g=>g.clearLayers());
+    const bounds = [];
+    rows.forEach(x=>{
+      const lat = Number(x.lat), lng = Number(x.lng);
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)) return;
+      const color = x.layer==="disease" ? "#ef233c" :
+                    x.layer==="risk" ? "#f59e0b" :
+                    x.layer==="environment" ? "#2563eb" :
+                    x.layer==="service" ? "#16a34a" : "#6b7280";
+      const marker = L.circleMarker([lat,lng],{
+        radius: x.layer==="service" ? 8 : 7, fillColor:color, color:"#fff",
+        weight:2, opacity:1, fillOpacity:.88
+      });
+      marker.bindPopup(`<div style="min-width:210px">
+        <div style="font-weight:900;font-size:14px;margin-bottom:5px">${esc(x.label||"จุดข้อมูล")}</div>
+        <div style="font-size:11px;color:#6b7280;line-height:1.6">${esc(x.description||"")}</div>
+        <div style="margin-top:8px;font-size:11px"><b>หมู่บ้าน:</b> ${esc(x.village||"-")}</div>
+      </div>`);
+      (layers[x.layer] || layers.population).addLayer(marker);
+      bounds.push([lat,lng]);
+    });
+    if(bounds.length && !el("villageFilter").value){
+      map.fitBounds(bounds,{padding:[30,30],maxZoom:14});
+    }else if(bounds.length){
+      map.fitBounds(bounds,{padding:[30,30],maxZoom:16});
+    }
+  }
+
+  function openLogin(){
+    el("loginModal").classList.add("open");
+    el("loginError").classList.remove("show");
+    el("loginOk").classList.remove("show");
+    setTimeout(()=>el("username").focus(),100);
+  }
+  function closeLogin(){ el("loginModal").classList.remove("open"); }
+
+  async function doLogin(){
+    const username = el("username").value.trim();
+    const password = el("password").value;
+    if(!username || !password){ showLoginError("กรุณากรอกชื่อผู้ใช้และรหัสผ่าน"); return; }
+    setLoading(true);
+    try{
+      const res = await jsonp("login",{username,password});
+      if(!res.ok) throw new Error(res.message || "เข้าสู่ระบบไม่สำเร็จ");
+      authToken = res.token;
+      sessionStorage.setItem("chm_token",authToken);
+      updateAuthUI();
+      closeLogin();
+      toast("เข้าสู่ระบบสำเร็จ");
+      loadPeople();
+    }catch(err){ showLoginError(err.message); }
+    finally{ setLoading(false); }
+  }
+
+  function logout(){
+    authToken = "";
+    sessionStorage.removeItem("chm_token");
+    updateAuthUI();
+    el("peopleArea").innerHTML = `<div class="empty">🔒 ข้อมูลส่วนบุคคลถูกซ่อนไว้ — กรุณาเข้าสู่ระบบ</div>`;
+    toast("ออกจากระบบแล้ว");
+  }
+
+  function updateAuthUI(){
+    const logged = !!authToken;
+    el("loginBtn").classList.toggle("hidden",logged);
+    el("logoutBtn").classList.toggle("hidden",!logged);
+    el("loadPeopleBtn").classList.toggle("hidden",!logged);
+    el("tableSub").textContent = logged ? "ผู้ใช้งานที่ได้รับสิทธิ์สามารถดูรายชื่อได้" : "เข้าสู่ระบบเพื่อดูรายชื่อและข้อมูลรายบุคคล";
+  }
+
+  async function loadPeople(){
+    if(!authToken){ openLogin(); return; }
+    setLoading(true);
+    try{
+      const res = await jsonp("people",{token:authToken});
+      if(!res.ok) throw new Error(res.message || "โหลดรายชื่อไม่สำเร็จ");
+      renderPeople(res.data || []);
+    }catch(err){
+      if(/session|token|auth/i.test(err.message)) logout();
+      toast(err.message);
+    }finally{ setLoading(false); }
+  }
+
+  function renderPeople(rows){
+    if(!rows.length){
+      el("peopleArea").innerHTML = `<div class="empty">ไม่พบข้อมูลรายบุคคล</div>`;
+      return;
+    }
+    const cols = [
+      ["ชื่อ-สกุล","name"],["อายุ","age"],["เพศ","gender"],["หมู่บ้าน","village"],
+      ["โรคสำคัญ","disease"],["กลุ่มเสี่ยง","risk_group"],["ADL","adl"],["เยี่ยมบ้านล่าสุด","last_visit"]
+    ];
+    const thead = cols.map(c=>`<th>${esc(c[0])}</th>`).join("");
+    const tbody = rows.map((r,i)=>`<tr onclick='showPerson(${JSON.stringify(i)})'>
+      ${cols.map(c=>`<td>${formatCell(r[c[1]],c[1])}</td>`).join("")}
+    </tr>`).join("");
+    window.__people = rows;
+    el("peopleArea").innerHTML = `<div class="table-scroll"><table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table></div>`;
+  }
+
+  function formatCell(v,key){
+    if(v===null||v===undefined||v==="") return "—";
+    const s = String(v);
+    if(key==="risk_group") return `<span class="pill amber">${esc(s)}</span>`;
+    if(key==="disease") return `<span class="pill red">${esc(s)}</span>`;
+    if(key==="adl") return `<span class="pill blue">${esc(s)}</span>`;
+    return esc(s);
+  }
+
+  function showPerson(index){
+    const p = (window.__people||[])[index];
+    if(!p) return;
+    el("detailTitle").textContent = p.name || "รายละเอียดบุคคล";
+    el("detailDesc").textContent = `${p.village||"-"} · ${p.house_no ? "บ้านเลขที่ "+p.house_no : "ไม่ระบุบ้านเลขที่"}`;
+    const map = [
+      ["ชื่อ-สกุล",p.name],["เลขบัตร/รหัสประชาชน",p.cid_masked || "ไม่แสดง"],["อายุ",p.age],["เพศ",p.gender],
+      ["หมู่บ้าน",p.village],["บ้านเลขที่",p.house_no],["โรคสำคัญ",p.disease],["กลุ่มเสี่ยง",p.risk_group],
+      ["ADL",p.adl],["เยี่ยมบ้านล่าสุด",p.last_visit],["ผู้รับผิดชอบ",p.caregiver],["หมายเหตุ",p.note]
+    ];
+    el("detailGrid").innerHTML = map.map(x=>`<div class="detail-box"><small>${esc(x[0])}</small><strong>${esc(x[1]??"—")}</strong></div>`).join("");
+    el("detailModal").classList.add("open");
+  }
+
+  function closeDetail(){ el("detailModal").classList.remove("open"); }
+
+  function setPct(labelId,barId,value){
+    const n = Math.max(0,Math.min(100,Number(value)||0));
+    el(labelId).textContent = n.toFixed(0)+"%";
+    el(barId).style.width = n+"%";
+  }
+  function setStatus(s){ el("dataStatus").textContent=s; }
+  function setLoading(on){ el("loader").classList.toggle("show",!!on); }
+  function toast(msg){
+    const t=el("toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(window.__toastTimer); window.__toastTimer=setTimeout(()=>t.classList.remove("show"),2600);
+  }
+  function showLoginError(msg){ el("loginError").textContent=msg; el("loginError").classList.add("show"); }
+  function fmt(v){ return Number(v||0).toLocaleString("th-TH"); }
+  function el(id){ return document.getElementById(id); }
+  function esc(v){ return String(v??"").replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])); }
+  function escAttr(v){ return esc(v).replace(/`/g,'&#096;'); }
+
+  window.addEventListener("keydown",e=>{
+    if(e.key==="Escape"){closeLogin();closeDetail();}
+    if(e.key==="Enter" && el("loginModal").classList.contains("open")) doLogin();
+  });
+</script>
+</body>
+</html>
